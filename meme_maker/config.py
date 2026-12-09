@@ -8,7 +8,6 @@ class Config:
     bot_token: str
     public_key: str
     command_name: str = "post"
-    webhook_name: str = "Meme Maker"
     work_dir: str = "/work"
     ytdlp_channel: str = "nightly"
     ytdlp_update_interval_s: int = 24 * 3600
@@ -49,7 +48,6 @@ class Config:
             bot_token=required("DISCORD_BOT_TOKEN"),
             public_key=required("DISCORD_PUBLIC_KEY"),
             command_name=pick("DISCORD_COMMAND_NAME", cls.command_name),
-            webhook_name=pick("DISCORD_WEBHOOK_NAME", cls.webhook_name),
             work_dir=pick("WORK_DIR", cls.work_dir),
             ytdlp_channel=pick("YTDLP_CHANNEL", cls.ytdlp_channel),
             ytdlp_update_interval_s=integer("YTDLP_UPDATE_INTERVAL_HOURS", 24) * 3600,

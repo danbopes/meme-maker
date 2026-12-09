@@ -11,19 +11,13 @@ log = logging.getLogger(__name__)
 
 API = "https://discord.com/api/v10"
 NO_MENTIONS = {"parse": []}
-THREAD_TYPES = {10, 11, 12}
+EPHEMERAL = 1 << 6
 
 
 class DiscordError(Exception):
     def __init__(self, status: int, body: str) -> None:
         super().__init__(f"Discord API returned {status}: {body[:500]}")
         self.status = status
-
-
-@dataclass(frozen=True, slots=True)
-class Webhook:
-    id: int
-    token: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,24 +68,20 @@ class DiscordApi:
     async def register_global_commands(self, app_id: int, commands: list[dict[str, Any]]) -> None:
         await self._request("PUT", f"/applications/{app_id}/commands", json_body=commands)
 
-    async def channel_webhooks(self, channel_id: int) -> list[dict[str, Any]]:
-        return await self._request("GET", f"/channels/{channel_id}/webhooks")
+    # The calls below authenticate with the interaction token in the URL, not the bot token.
 
-    async def create_webhook(self, channel_id: int, name: str) -> dict[str, Any]:
-        return await self._request("POST", f"/channels/{channel_id}/webhooks", json_body={"name": name})
+    async def edit_original_response(self, app_id: int, token: str, payload: dict[str, Any],
+                                     upload: Upload | None = None) -> None:
+        path = f"/webhooks/{app_id}/{token}/messages/@original"
+        if upload is None:
+            await self._request("PATCH", path, json_body=payload, auth=False)
+        else:
+            await self._request("PATCH", path, payload=payload, upload=upload, auth=False)
 
-    async def execute_webhook(self, webhook: Webhook, payload: dict[str, Any], upload: Upload,
-                              thread_id: int | None) -> dict[str, Any]:
-        params = {"wait": "true"}
-        if thread_id is not None:
-            params["thread_id"] = str(thread_id)
-        return await self._request("POST", f"/webhooks/{webhook.id}/{webhook.token}", payload=payload,
-                                   upload=upload, params=params, auth=False)
+    async def delete_original_response(self, app_id: int, token: str) -> None:
+        await self._request("DELETE", f"/webhooks/{app_id}/{token}/messages/@original", auth=False)
 
-    async def create_followup(self, app_id: int, token: str, payload: dict[str, Any], upload: Upload) -> dict[str, Any]:
-        return await self._request("POST", f"/webhooks/{app_id}/{token}", payload=payload, upload=upload,
-                                   params={"wait": "true"}, auth=False)
-
-    async def edit_original_response(self, app_id: int, token: str, content: str) -> None:
-        await self._request("PATCH", f"/webhooks/{app_id}/{token}/messages/@original",
-                            json_body={"content": content, "allowed_mentions": NO_MENTIONS}, auth=False)
+    async def create_followup(self, app_id: int, token: str, content: str, ephemeral: bool) -> None:
+        await self._request("POST", f"/webhooks/{app_id}/{token}", auth=False,
+                            json_body={"content": content, "allowed_mentions": NO_MENTIONS,
+                                       "flags": EPHEMERAL if ephemeral else 0})

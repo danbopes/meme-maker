@@ -3,7 +3,6 @@ from typing import Any
 from nacl.exceptions import BadSignatureError
 from nacl.signing import VerifyKey
 
-from .identity import poster_from_member
 from .posting import PostRequest
 from .urlguard import parse_url
 
@@ -48,9 +47,8 @@ def ephemeral(content: str) -> dict[str, Any]:
 
 def parse_post(interaction: dict[str, Any], default_limit: int) -> PostRequest | str:
     """The request, or the message to show when the command can't be accepted."""
-    guild_id = interaction.get("guild_id")
     member = interaction.get("member")
-    if guild_id is None or member is None:
+    if interaction.get("guild_id") is None or member is None:
         return "This command only works in a server."
 
     options = {o["name"]: o.get("value") for o in interaction["data"].get("options", [])}
@@ -58,17 +56,11 @@ def parse_post(interaction: dict[str, Any], default_limit: int) -> PostRequest |
     if url is None:
         return "That doesn't look like a link. Paste the full `https://…` address."
 
-    channel = interaction.get("channel") or {}
-    caption = (options.get("caption") or "").strip() or None
     return PostRequest(
         app_id=int(interaction["application_id"]),
         token=interaction["token"],
-        guild_id=int(guild_id),
-        channel_id=int(interaction["channel_id"]),
-        channel_type=channel.get("type"),
-        parent_channel_id=int(channel["parent_id"]) if channel.get("parent_id") else None,
-        poster=poster_from_member(member, int(guild_id)),
+        user_id=int(member["user"]["id"]),
         url=url,
-        caption=caption,
+        caption=(options.get("caption") or "").strip() or None,
         size_limit=int(interaction.get("attachment_size_limit") or default_limit),
     )

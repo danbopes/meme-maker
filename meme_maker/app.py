@@ -10,7 +10,7 @@ from aiohttp import web
 
 from .config import Config
 from .discord_api import DiscordApi
-from .interactions import (APPLICATION_COMMAND, DEFERRED_CHANNEL_MESSAGE, EPHEMERAL, PING, PONG, SignatureVerifier,
+from .interactions import (APPLICATION_COMMAND, DEFERRED_CHANNEL_MESSAGE, PING, PONG, SignatureVerifier,
                            command_definition, ephemeral, parse_post)
 from .posting import PostService
 from .ytdlp import YtDlp
@@ -42,8 +42,9 @@ async def interactions(request: web.Request) -> web.Response:
     if not request.app[POSTS].try_submit(parsed):
         return web.json_response(ephemeral("I'm busy with a pile of videos right now, try again in a minute."))
 
-    log.info("queued %s from user %s", parsed.url, parsed.poster.user_id)
-    return web.json_response({"type": DEFERRED_CHANNEL_MESSAGE, "data": {"flags": EPHEMERAL}})
+    log.info("queued %s from user %s", parsed.url, parsed.user_id)
+    # Public on purpose: Discord labels the reply with "<user> used /post", which is the attribution.
+    return web.json_response({"type": DEFERRED_CHANNEL_MESSAGE})
 
 
 async def healthz(_: web.Request) -> web.Response:
