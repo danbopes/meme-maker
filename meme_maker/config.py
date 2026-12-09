@@ -15,7 +15,7 @@ class Config:
     max_duration_s: int = 900
     max_upload_bytes: int = 10 * 1024 * 1024
     max_concurrent_jobs: int = 1
-    max_queued_jobs: int = 10
+    max_queued_jobs: int = 25
     job_timeout_s: int = 12 * 60
     ffmpeg_threads: int = 2
     port: int = 8080
