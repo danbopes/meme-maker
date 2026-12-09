@@ -1,0 +1,24 @@
+[project]
+name = "meme-maker"
+version = "0.1.0"
+description = "Discord bot: /post a video link and it is re-posted as you, downloaded with yt-dlp"
+requires-python = ">=3.13"
+dependencies = [
+    "aiohttp>=3.13",
+    "pynacl>=1.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "pytest-asyncio>=1.2",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.uv]
+package = false

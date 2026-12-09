@@ -1,0 +1,7 @@
+.git
+.github
+.venv
+k8s
+tests
+**/__pycache__
+*.md

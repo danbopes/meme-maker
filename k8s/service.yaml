@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: meme-maker
+  namespace: meme-maker
+spec:
+  selector:
+    app: meme-maker
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
