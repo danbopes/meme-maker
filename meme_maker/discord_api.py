@@ -88,8 +88,9 @@ class DiscordApi:
         return await self._request("POST", f"/webhooks/{webhook.id}/{webhook.token}", payload=payload,
                                    upload=upload, params=params, auth=False)
 
-    async def create_message(self, channel_id: int, payload: dict[str, Any], upload: Upload) -> dict[str, Any]:
-        return await self._request("POST", f"/channels/{channel_id}/messages", payload=payload, upload=upload)
+    async def create_followup(self, app_id: int, token: str, payload: dict[str, Any], upload: Upload) -> dict[str, Any]:
+        return await self._request("POST", f"/webhooks/{app_id}/{token}", payload=payload, upload=upload,
+                                   params={"wait": "true"}, auth=False)
 
     async def edit_original_response(self, app_id: int, token: str, content: str) -> None:
         await self._request("PATCH", f"/webhooks/{app_id}/{token}/messages/@original",

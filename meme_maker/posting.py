@@ -98,13 +98,15 @@ class PostService:
 
         message = await self._post_as_user(request, target, content, upload)
         if message is None:
-            message = await self._discord.create_message(
-                target.thread_id or target.channel_id,
+            # Without a webhook, a public follow-up on the interaction still works: it needs no bot
+            # permissions at all, only the interaction token.
+            message = await self._discord.create_followup(
+                request.app_id, request.token,
                 {"content": f"Posted by <@{request.poster.user_id}>\n{content}", "allowed_mentions": NO_MENTIONS,
                  "attachments": [{"id": 0, "filename": upload.filename}]},
                 upload,
             )
-        where = target.thread_id or target.channel_id
+        where = message.get("channel_id") or target.thread_id or target.channel_id
         return f"✅ Posted: https://discord.com/channels/{request.guild_id}/{where}/{message['id']}"
 
     async def _post_as_user(self, request: PostRequest, target: Target, content: str,
@@ -137,8 +139,9 @@ class PostService:
             mine = next((w for w in existing if w.get("application_id") == str(app_id) and w.get("token")), None)
             data = mine or await self._discord.create_webhook(channel_id, self._config.webhook_name)
         except DiscordError as ex:
-            if ex.status == 403:
-                log.warning("missing Manage Webhooks in channel %s, posting as the bot instead", channel_id)
+            # 403: the bot user isn't in the server or lacks Manage Webhooks there.
+            if ex.status in (403, 404):
+                log.warning("can't use webhooks in channel %s (%s), posting as the app instead", channel_id, ex.status)
                 return None
             raise
         webhook = Webhook(id=int(data["id"]), token=data["token"])
