@@ -7,9 +7,6 @@ from dataclasses import dataclass
 class Config:
     bot_token: str
     public_key: str
-    guild_id: int
-    post_channel_id: int | None = None
-    post_channel_name: str = "memes"
     command_name: str = "post"
     webhook_name: str = "Meme Maker"
     work_dir: str = "/work"
@@ -51,9 +48,6 @@ class Config:
         return cls(
             bot_token=required("DISCORD_BOT_TOKEN"),
             public_key=required("DISCORD_PUBLIC_KEY"),
-            guild_id=integer("DISCORD_GUILD_ID", None) or _missing("DISCORD_GUILD_ID"),
-            post_channel_id=integer("DISCORD_POST_CHANNEL_ID", None),
-            post_channel_name=pick("DISCORD_POST_CHANNEL_NAME", cls.post_channel_name),
             command_name=pick("DISCORD_COMMAND_NAME", cls.command_name),
             webhook_name=pick("DISCORD_WEBHOOK_NAME", cls.webhook_name),
             work_dir=pick("WORK_DIR", cls.work_dir),
@@ -69,6 +63,3 @@ class Config:
             port=integer("PORT", cls.port),
         )
 
-
-def _missing(name: str) -> int:
-    raise ValueError(f"{name} is required")

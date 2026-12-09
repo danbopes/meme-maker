@@ -55,8 +55,8 @@ async def _register_commands(discord: DiscordApi, config: Config) -> None:
     while True:
         try:
             app_id = await discord.application_id()
-            await discord.register_guild_commands(app_id, config.guild_id, [command_definition(config.command_name)])
-            log.info("registered /%s in guild %s", config.command_name, config.guild_id)
+            await discord.register_global_commands(app_id, [command_definition(config.command_name)])
+            log.info("registered /%s", config.command_name)
             return
         except Exception:
             log.exception("command registration failed, retrying in %ss", delay)

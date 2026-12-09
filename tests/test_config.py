@@ -2,20 +2,19 @@ import pytest
 
 from meme_maker.config import Config
 
-BASE = {"DISCORD_BOT_TOKEN": "t", "DISCORD_PUBLIC_KEY": "k", "DISCORD_GUILD_ID": "111111111111111111"}
+BASE = {"DISCORD_BOT_TOKEN": "t", "DISCORD_PUBLIC_KEY": "k"}
 
 
 def test_defaults():
     config = Config.from_env(BASE)
-    assert config.post_channel_name == "memes"
+    assert config.command_name == "post"
     assert config.ytdlp_update_interval_s == 24 * 3600
-    assert config.post_channel_id is None
 
 
 def test_overrides():
-    config = Config.from_env({**BASE, "DEFAULT_ATTACHMENT_LIMIT_MB": "50", "DISCORD_POST_CHANNEL_ID": "42"})
+    config = Config.from_env({**BASE, "DEFAULT_ATTACHMENT_LIMIT_MB": "50", "YTDLP_CHANNEL": "stable"})
     assert config.default_attachment_limit == 50 * 1024 * 1024
-    assert config.post_channel_id == 42
+    assert config.ytdlp_channel == "stable"
 
 
 @pytest.mark.parametrize("missing", list(BASE))

@@ -38,21 +38,29 @@ def scale_filter(short_side: int) -> str:
     return f"scale='if(gte(iw,ih),-2,min(iw,{s}))':'if(gte(iw,ih),min(ih,{s}),-2)',format=yuv420p"
 
 
-async def probe_duration(path: Path) -> float:
+async def probe_video(path: Path) -> float:
+    """Duration in seconds. Refuses anything that isn't a real video, so whatever yt-dlp fetched is never
+    uploaded unless it decodes as one."""
     result = await run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(path)], timeout=60
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", str(path)],
+        timeout=60,
     )
     try:
-        return float(json.loads(result.stdout)["format"]["duration"])
-    except (KeyError, ValueError, json.JSONDecodeError) as ex:
-        raise UserFacingError("Couldn't read the downloaded video.") from ex
+        info = json.loads(result.stdout)
+        has_video = any(s.get("codec_type") == "video" for s in info.get("streams", []))
+        duration = float(info["format"]["duration"])
+    except (KeyError, ValueError, json.JSONDecodeError):
+        has_video, duration = False, 0.0
+    if not result.ok or not has_video or duration <= 0:
+        raise UserFacingError("That link didn't give me a playable video.")
+    return duration
 
 
 async def fit_to_limit(path: Path, size_limit: int, threads: int, timeout: float) -> Path:
+    duration = await probe_video(path)
     if path.stat().st_size <= size_limit:
         return path
 
-    duration = await probe_duration(path)
     limit_mb = size_limit // (1024 * 1024)
     for attempt, factor in enumerate((1.0, 0.85), start=1):
         plan = plan_encode(duration, size_limit, factor)

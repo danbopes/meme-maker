@@ -32,7 +32,7 @@ class FakeRunner:
 
 
 def make(tmp_path):
-    config = Config(bot_token="t", public_key="00" * 32, guild_id=1, work_dir=str(tmp_path))
+    config = Config(bot_token="t", public_key="00" * 32, work_dir=str(tmp_path))
     runner, clock = FakeRunner(), FakeClock()
     return YtDlp(config, runner=runner, clock=clock), runner, clock
 

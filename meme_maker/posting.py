@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import Config
-from .discord_api import NO_MENTIONS, POSTABLE_TYPES, THREAD_TYPES, DiscordApi, DiscordError, Upload, Webhook
+from .discord_api import NO_MENTIONS, THREAD_TYPES, DiscordApi, DiscordError, Upload, Webhook
 from .errors import UserFacingError
 from .identity import Poster
 from .media import fit_to_limit
@@ -48,7 +48,6 @@ class PostService:
         self._pending = 0
         self._tasks: set[asyncio.Task[None]] = set()
         self._webhooks: dict[int, Webhook] = {}
-        self._named_channel: int | None = None
 
     def try_submit(self, request: PostRequest) -> bool:
         if self._pending >= self._config.max_concurrent_jobs + self._config.max_queued_jobs:
@@ -93,7 +92,7 @@ class PostService:
         video = await self._ytdlp.download(request.url, job_dir, request.size_limit, timeout=remaining)
         video = await fit_to_limit(video, request.size_limit, self._config.ffmpeg_threads, timeout=remaining)
 
-        target = await self._target(request)
+        target = target_for(request)
         upload = Upload(path=video, filename="video.mp4")
         content = "\n".join(filter(None, [request.caption, f"-# [source](<{request.url}>)"]))
 
@@ -146,28 +145,10 @@ class PostService:
         self._webhooks[channel_id] = webhook
         return webhook
 
-    async def _target(self, request: PostRequest) -> Target:
-        channel_id = self._config.post_channel_id or await self._channel_by_name(request.guild_id)
-        if channel_id is not None:
-            return Target(channel_id=channel_id, thread_id=None)
-        if request.channel_type in THREAD_TYPES and request.parent_channel_id is not None:
-            return Target(channel_id=request.parent_channel_id, thread_id=request.channel_id)
-        return Target(channel_id=request.channel_id, thread_id=None)
 
-    async def _channel_by_name(self, guild_id: int) -> int | None:
-        if self._named_channel is None:
-            channels = await self._discord.guild_channels(guild_id)
-            self._named_channel = find_channel(channels, self._config.post_channel_name)
-            if self._named_channel is None:
-                log.warning("no channel named %r; posting where the command is used", self._config.post_channel_name)
-        return self._named_channel
-
-
-def find_channel(channels: list[dict[str, Any]], name: str) -> int | None:
-    postable = [c for c in channels if c.get("type") in POSTABLE_TYPES]
-    wanted = name.lower()
-    for match in (lambda n: n == wanted, lambda n: wanted in n):
-        found = next((c for c in postable if match(c.get("name", "").lower())), None)
-        if found is not None:
-            return int(found["id"])
-    return None
+def target_for(request: PostRequest) -> Target:
+    """Posts go to the channel the command was used in. Webhooks can't be created on threads, so a
+    thread posts through its parent channel's webhook."""
+    if request.channel_type in THREAD_TYPES and request.parent_channel_id is not None:
+        return Target(channel_id=request.parent_channel_id, thread_id=request.channel_id)
+    return Target(channel_id=request.channel_id, thread_id=None)

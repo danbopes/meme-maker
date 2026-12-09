@@ -33,6 +33,7 @@ spec:
           envFrom:
             - configMapRef:
                 name: meme-maker-config
+                optional: true
             - secretRef:
                 name: meme-maker-secrets
           readinessProbe:

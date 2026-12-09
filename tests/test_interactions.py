@@ -1,7 +1,7 @@
 from nacl.signing import SigningKey
 
 from meme_maker.interactions import SignatureVerifier, parse_post
-from meme_maker.posting import find_channel
+from meme_maker.posting import target_for
 
 KEY = SigningKey.generate()
 VERIFIER = SignatureVerifier(KEY.verify_key.encode().hex())
@@ -51,12 +51,12 @@ def test_bad_link_and_dms_get_a_message():
     assert isinstance(parse_post(dm, 1), str)
 
 
-def test_post_channel_found_by_exact_name_before_partial():
-    channels = [
-        {"id": "1", "type": 2, "name": "memes"},
-        {"id": "2", "type": 0, "name": "dank-memes"},
-        {"id": "3", "type": 0, "name": "Memes"},
-    ]
-    assert find_channel(channels, "memes") == 3
-    assert find_channel(channels[:2], "memes") == 2
-    assert find_channel(channels[:1], "memes") is None
+def test_posts_in_the_channel_the_command_was_used_in():
+    request = parse_post(interaction(channel={"id": "33", "type": 0}), 1)
+    target = target_for(request)
+    assert (target.channel_id, target.thread_id) == (33, None)
+
+
+def test_thread_posts_go_through_the_parent_channel_webhook():
+    target = target_for(parse_post(interaction(), 1))
+    assert (target.channel_id, target.thread_id) == (44, 33)

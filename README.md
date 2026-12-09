@@ -7,8 +7,9 @@ A small Discord bot with one slash command:
 ```
 
 It downloads the video with [yt-dlp](https://github.com/yt-dlp/yt-dlp) (nightly), makes it fit the server's
-upload limit, and posts it to the memes channel **under the poster's name and avatar** (through a channel
-webhook). The person who ran the command gets a private reply with a link to the post.
+upload limit, and posts it in the channel the command was used in, **under the poster's name and avatar**
+(through a channel webhook). The person who ran the command gets a private reply with a link to the post.
+Nothing is tied to a particular server: the command is global, so the bot works in every server it's invited to.
 
 - **Format:** h264/aac first, since they play everywhere including Discord on iOS; then the largest file under the
   upload limit, up to 1080p. Discord sends the server's real limit with each command, so boosted servers get
@@ -18,7 +19,9 @@ webhook). The person who ran the command gets a private reply with a link to the
 - **Fallback:** without *Manage Webhooks* in the channel, the bot posts as itself with "Posted by @user".
 - **Footprint:** HTTP interactions only (no gateway connection). It idles at ~50 MiB, with nothing running
   between commands. Storage is temporary (emptyDir).
-- **Safety:** only `http(s)` links that resolve to public addresses are fetched; one job at a time by default.
+- **Safety:** only `http(s)` links that resolve to public addresses are accepted, downloads must decode as video
+  before they're uploaded, and `k8s/networkpolicy.yaml` limits outbound traffic to DNS and the public internet
+  (yt-dlp follows redirects, which a pre-flight check can't cover). One job at a time by default.
 
 ## Discord setup
 
@@ -30,9 +33,10 @@ webhook). The person who ran the command gets a private reply with a link to the
 4. Invite the bot (replace `APP_ID`):
    `https://discord.com/oauth2/authorize?client_id=APP_ID&scope=bot+applications.commands&permissions=536923136`
    (View Channel, Send Messages, Embed Links, Attach Files, Manage Webhooks). You can instead leave
-   *Manage Webhooks* out of the invite and grant it only on the memes channel.
+   *Manage Webhooks* out of the invite and grant it only on the channels where `/post` should work.
 
-The command is registered in `DISCORD_GUILD_ID` at startup.
+The command is registered globally at startup. Server admins can restrict where it's usable under
+Server Settings → Integrations.
 
 ## Configuration
 
@@ -40,9 +44,6 @@ The command is registered in `DISCORD_GUILD_ID` at startup.
 | --- | --- | --- |
 | `DISCORD_BOT_TOKEN` | required | Secret |
 | `DISCORD_PUBLIC_KEY` | required | Application public key |
-| `DISCORD_GUILD_ID` | required | Server the command is registered in |
-| `DISCORD_POST_CHANNEL_ID` | | Channel to post in |
-| `DISCORD_POST_CHANNEL_NAME` | `memes` | Used when no id is set: exact name match, then partial. If neither matches, posts go where the command was used |
 | `DISCORD_COMMAND_NAME` | `post` | |
 | `DISCORD_WEBHOOK_NAME` | `Meme Maker` | Name of the webhook the bot creates |
 | `DEFAULT_ATTACHMENT_LIMIT_MB` | `10` | Only if Discord doesn't send the limit |
@@ -72,9 +73,11 @@ kubectl -n meme-maker create secret generic meme-maker-secrets \
   --from-literal=DISCORD_PUBLIC_KEY=<public key>
 unset TOKEN
 
-cp k8s/configmap.example.yaml k8s/configmap.yaml   # git-ignored; fill it in
-kubectl apply -f k8s/configmap.yaml
 kubectl apply -k k8s/
+
+# Optional overrides:
+cp k8s/configmap.example.yaml k8s/configmap.yaml   # git-ignored
+kubectl apply -f k8s/configmap.yaml
 ```
 
 CI (`.github/workflows/build-and-deploy.yml`) runs the tests and pushes `ghcr.io/<owner>/<repo>:latest` and

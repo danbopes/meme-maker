@@ -12,7 +12,6 @@ log = logging.getLogger(__name__)
 API = "https://discord.com/api/v10"
 NO_MENTIONS = {"parse": []}
 THREAD_TYPES = {10, 11, 12}
-POSTABLE_TYPES = {0, 5}  # text and announcement channels
 
 
 class DiscordError(Exception):
@@ -72,11 +71,8 @@ class DiscordApi:
     async def application_id(self) -> int:
         return int((await self._request("GET", "/applications/@me"))["id"])
 
-    async def register_guild_commands(self, app_id: int, guild_id: int, commands: list[dict[str, Any]]) -> None:
-        await self._request("PUT", f"/applications/{app_id}/guilds/{guild_id}/commands", json_body=commands)
-
-    async def guild_channels(self, guild_id: int) -> list[dict[str, Any]]:
-        return await self._request("GET", f"/guilds/{guild_id}/channels")
+    async def register_global_commands(self, app_id: int, commands: list[dict[str, Any]]) -> None:
+        await self._request("PUT", f"/applications/{app_id}/commands", json_body=commands)
 
     async def channel_webhooks(self, channel_id: int) -> list[dict[str, Any]]:
         return await self._request("GET", f"/channels/{channel_id}/webhooks")

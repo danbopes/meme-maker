@@ -1,0 +1,36 @@
+# yt-dlp follows redirects and fetches secondary URLs, which a pre-flight DNS check can't cover. This
+# confines the bot's outbound traffic to DNS and the public internet, so no link can reach in-cluster
+# services, the node network or cloud metadata endpoints.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: meme-maker-egress
+  namespace: meme-maker
+spec:
+  podSelector:
+    matchLabels:
+      app: meme-maker
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 224.0.0.0/3
