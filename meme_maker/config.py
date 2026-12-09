@@ -13,6 +13,7 @@ class Config:
     ytdlp_update_interval_s: int = 24 * 3600
     ytdlp_cookies_file: str | None = None
     max_duration_s: int = 900
+    max_upload_bytes: int = 10 * 1024 * 1024
     max_concurrent_jobs: int = 1
     max_queued_jobs: int = 10
     job_timeout_s: int = 12 * 60
@@ -52,6 +53,7 @@ class Config:
             ytdlp_update_interval_s=integer("YTDLP_UPDATE_INTERVAL_HOURS", 24) * 3600,
             ytdlp_cookies_file=get("YTDLP_COOKIES_FILE"),
             max_duration_s=integer("MAX_DURATION_SECONDS", cls.max_duration_s),
+            max_upload_bytes=integer("MAX_UPLOAD_MB", 10) * 1024 * 1024,
             max_concurrent_jobs=integer("MAX_CONCURRENT_JOBS", cls.max_concurrent_jobs),
             max_queued_jobs=integer("MAX_QUEUED_JOBS", cls.max_queued_jobs),
             job_timeout_s=integer("JOB_TIMEOUT_SECONDS", cls.job_timeout_s),

@@ -51,7 +51,7 @@ def ephemeral(content: str) -> dict[str, Any]:
     return {"type": CHANNEL_MESSAGE, "data": {"content": content, "flags": EPHEMERAL, "allowed_mentions": {"parse": []}}}
 
 
-def parse_post(interaction: dict[str, Any]) -> PostRequest | str:
+def parse_post(interaction: dict[str, Any], max_upload: int) -> PostRequest | str:
     """The request, or the message to show when the command can't be accepted."""
     member = interaction.get("member")
     if interaction.get("guild_id") is None or member is None:
@@ -62,11 +62,14 @@ def parse_post(interaction: dict[str, Any]) -> PostRequest | str:
     if url is None:
         return "That doesn't look like a link. Paste the full `https://…` address."
 
-    size_limit = interaction.get("attachment_size_limit")
-    if not size_limit:
-        log.warning("interaction from guild %s had no attachment_size_limit, using %s bytes",
+    # Discord's limit for app replies is far higher than is sensible to upload (1 GiB was seen), so the
+    # configured cap usually wins; Discord's number still applies if it is ever lower.
+    discord_limit = interaction.get("attachment_size_limit")
+    if not discord_limit:
+        log.warning("interaction from guild %s had no attachment_size_limit, assuming %s bytes",
                     interaction.get("guild_id"), BASE_ATTACHMENT_LIMIT)
-        size_limit = BASE_ATTACHMENT_LIMIT
+        discord_limit = BASE_ATTACHMENT_LIMIT
+    size_limit = min(int(discord_limit), max_upload)
 
     return PostRequest(
         app_id=int(interaction["application_id"]),
@@ -74,5 +77,5 @@ def parse_post(interaction: dict[str, Any]) -> PostRequest | str:
         user_id=int(member["user"]["id"]),
         url=url,
         caption=(options.get("caption") or "").strip() or None,
-        size_limit=int(size_limit),
+        size_limit=size_limit,
     )

@@ -6,16 +6,16 @@ A small Discord bot with one slash command:
 /post url:<link> caption:<optional text>
 ```
 
-It downloads the video with [yt-dlp](https://github.com/yt-dlp/yt-dlp) (nightly), makes it fit the server's
-upload limit, and posts it as the reply to the command, in the channel the command was used in. Discord labels
+It downloads the video with [yt-dlp](https://github.com/yt-dlp/yt-dlp) (nightly), makes it fit the
+upload cap, and posts it as the reply to the command, in the channel the command was used in. Discord labels
 that reply "**<user> used /post**", so it's clear who shared it. Nothing is tied to a particular server: the
 command is global.
 
 - **No permissions:** the reply is sent with the interaction's own token, so the app needs no server
   permissions and no bot member in the server.
 - **Format:** h264/aac first, since they play everywhere including Discord on iOS; then the largest file under the
-  upload limit, up to 1080p. Discord sends the server's real limit with each command, so boosted servers get
-  bigger files automatically. If the download is still too big, it is re-encoded (two-pass x264) to fit.
+  upload cap (`MAX_UPLOAD_MB`), up to 1080p. If the download is still too big, it is re-encoded (two-pass x264)
+  to fit.
 - **While it works:** the channel shows "<app> is thinking…". If the download fails, that message is removed and
   only the poster sees why.
 - **yt-dlp nightly:** installed into the work directory at startup and refreshed when a `/post` arrives more than
@@ -52,6 +52,7 @@ Server admins can restrict who can use `/post` and in which channels under Serve
 | `DISCORD_BOT_TOKEN` | required | Secret |
 | `DISCORD_PUBLIC_KEY` | required | Application public key |
 | `DISCORD_COMMAND_NAME` | `post` | |
+| `MAX_UPLOAD_MB` | `10` | Largest file to upload. Discord's own limit for app replies is far higher (1 GiB), so this is what decides the quality/size trade-off; Discord's limit applies if it's lower |
 | `MAX_DURATION_SECONDS` | `900` | Longer videos are refused |
 | `MAX_CONCURRENT_JOBS` / `MAX_QUEUED_JOBS` | `1` / `10` | |
 | `JOB_TIMEOUT_SECONDS` | `720` | Discord's reply token lasts 15 minutes |

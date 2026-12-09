@@ -32,19 +32,26 @@ def interaction(url="https://www.facebook.com/share/r/1Z4LttVnSj/", **extra):
     }
 
 
-def test_uses_the_servers_upload_limit():
-    request = parse_post(interaction(attachment_size_limit=52428800))
-    assert request.size_limit == 52428800
+MB = 1024 * 1024
+
+
+def test_configured_cap_wins_over_discords_huge_limit():
+    request = parse_post(interaction(attachment_size_limit=1024 * MB), max_upload=50 * MB)
+    assert request.size_limit == 50 * MB
     assert request.caption == "lol"
     assert request.user_id == 55
 
 
+def test_discords_limit_wins_when_it_is_lower():
+    assert parse_post(interaction(attachment_size_limit=8 * MB), max_upload=50 * MB).size_limit == 8 * MB
+
+
 def test_missing_limit_falls_back_to_discords_unboosted_limit():
-    assert parse_post(interaction()).size_limit == BASE_ATTACHMENT_LIMIT
+    assert parse_post(interaction(), max_upload=50 * MB).size_limit == BASE_ATTACHMENT_LIMIT
 
 
 def test_bad_link_and_dms_get_a_message():
-    assert isinstance(parse_post(interaction(url="not a link")), str)
+    assert isinstance(parse_post(interaction(url="not a link"), MB), str)
     dm = interaction()
     del dm["guild_id"], dm["member"]
-    assert isinstance(parse_post(dm), str)
+    assert isinstance(parse_post(dm, MB), str)
