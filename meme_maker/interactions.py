@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from nacl.exceptions import BadSignatureError
@@ -12,6 +13,11 @@ PONG = 1
 CHANNEL_MESSAGE = 4
 DEFERRED_CHANNEL_MESSAGE = 5
 EPHEMERAL = 1 << 6
+
+# Discord's limit for servers without boosts; only used if an interaction ever arrives without one.
+BASE_ATTACHMENT_LIMIT = 10 * 1024 * 1024
+
+log = logging.getLogger(__name__)
 
 
 class SignatureVerifier:
@@ -45,7 +51,7 @@ def ephemeral(content: str) -> dict[str, Any]:
     return {"type": CHANNEL_MESSAGE, "data": {"content": content, "flags": EPHEMERAL, "allowed_mentions": {"parse": []}}}
 
 
-def parse_post(interaction: dict[str, Any], default_limit: int) -> PostRequest | str:
+def parse_post(interaction: dict[str, Any]) -> PostRequest | str:
     """The request, or the message to show when the command can't be accepted."""
     member = interaction.get("member")
     if interaction.get("guild_id") is None or member is None:
@@ -56,11 +62,17 @@ def parse_post(interaction: dict[str, Any], default_limit: int) -> PostRequest |
     if url is None:
         return "That doesn't look like a link. Paste the full `https://…` address."
 
+    size_limit = interaction.get("attachment_size_limit")
+    if not size_limit:
+        log.warning("interaction from guild %s had no attachment_size_limit, using %s bytes",
+                    interaction.get("guild_id"), BASE_ATTACHMENT_LIMIT)
+        size_limit = BASE_ATTACHMENT_LIMIT
+
     return PostRequest(
         app_id=int(interaction["application_id"]),
         token=interaction["token"],
         user_id=int(member["user"]["id"]),
         url=url,
         caption=(options.get("caption") or "").strip() or None,
-        size_limit=int(interaction.get("attachment_size_limit") or default_limit),
+        size_limit=int(size_limit),
     )

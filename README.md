@@ -52,7 +52,6 @@ Server admins can restrict who can use `/post` and in which channels under Serve
 | `DISCORD_BOT_TOKEN` | required | Secret |
 | `DISCORD_PUBLIC_KEY` | required | Application public key |
 | `DISCORD_COMMAND_NAME` | `post` | |
-| `DEFAULT_ATTACHMENT_LIMIT_MB` | `10` | Only if Discord doesn't send the limit |
 | `MAX_DURATION_SECONDS` | `900` | Longer videos are refused |
 | `MAX_CONCURRENT_JOBS` / `MAX_QUEUED_JOBS` | `1` / `10` | |
 | `JOB_TIMEOUT_SECONDS` | `720` | Discord's reply token lasts 15 minutes |

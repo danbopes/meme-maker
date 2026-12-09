@@ -12,8 +12,8 @@ def test_defaults():
 
 
 def test_overrides():
-    config = Config.from_env({**BASE, "DEFAULT_ATTACHMENT_LIMIT_MB": "50", "YTDLP_CHANNEL": "stable"})
-    assert config.default_attachment_limit == 50 * 1024 * 1024
+    config = Config.from_env({**BASE, "MAX_DURATION_SECONDS": "60", "YTDLP_CHANNEL": "stable"})
+    assert config.max_duration_s == 60
     assert config.ytdlp_channel == "stable"
 
 

@@ -36,13 +36,14 @@ async def interactions(request: web.Request) -> web.Response:
     if interaction.get("type") != APPLICATION_COMMAND or interaction["data"].get("name") != config.command_name:
         return web.json_response(ephemeral("I don't know that command."))
 
-    parsed = parse_post(interaction, config.default_attachment_limit)
+    parsed = parse_post(interaction)
     if isinstance(parsed, str):
         return web.json_response(ephemeral(parsed))
     if not request.app[POSTS].try_submit(parsed):
         return web.json_response(ephemeral("I'm busy with a pile of videos right now, try again in a minute."))
 
-    log.info("queued %s from user %s", parsed.url, parsed.user_id)
+    log.info("queued %s from user %s in guild %s (attachment_size_limit=%s)", parsed.url, parsed.user_id,
+             interaction.get("guild_id"), interaction.get("attachment_size_limit"))
     # Public on purpose: Discord labels the reply with "<user> used /post", which is the attribution.
     return web.json_response({"type": DEFERRED_CHANNEL_MESSAGE})
 

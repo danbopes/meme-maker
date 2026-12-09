@@ -1,6 +1,6 @@
 from nacl.signing import SigningKey
 
-from meme_maker.interactions import SignatureVerifier, parse_post
+from meme_maker.interactions import BASE_ATTACHMENT_LIMIT, SignatureVerifier, parse_post
 
 KEY = SigningKey.generate()
 VERIFIER = SignatureVerifier(KEY.verify_key.encode().hex())
@@ -33,18 +33,18 @@ def interaction(url="https://www.facebook.com/share/r/1Z4LttVnSj/", **extra):
 
 
 def test_uses_the_servers_upload_limit():
-    request = parse_post(interaction(attachment_size_limit=52428800), default_limit=10)
+    request = parse_post(interaction(attachment_size_limit=52428800))
     assert request.size_limit == 52428800
     assert request.caption == "lol"
     assert request.user_id == 55
 
 
-def test_falls_back_to_the_configured_limit():
-    assert parse_post(interaction(), default_limit=123).size_limit == 123
+def test_missing_limit_falls_back_to_discords_unboosted_limit():
+    assert parse_post(interaction()).size_limit == BASE_ATTACHMENT_LIMIT
 
 
 def test_bad_link_and_dms_get_a_message():
-    assert isinstance(parse_post(interaction(url="not a link"), 1), str)
+    assert isinstance(parse_post(interaction(url="not a link")), str)
     dm = interaction()
     del dm["guild_id"], dm["member"]
-    assert isinstance(parse_post(dm, 1), str)
+    assert isinstance(parse_post(dm), str)

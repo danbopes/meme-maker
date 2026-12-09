@@ -77,6 +77,8 @@ class PostService:
         await self._ytdlp.ensure_fresh()
         timeout = self._config.job_timeout_s
         video = await self._ytdlp.download(request.url, job_dir, request.size_limit, timeout=timeout)
+        log.info("downloaded %s: %.1f MB, limit %.1f MB", request.url, video.stat().st_size / 2**20,
+                 request.size_limit / 2**20)
         video = await fit_to_limit(video, request.size_limit, self._config.ffmpeg_threads, timeout=timeout)
 
         upload = Upload(path=video, filename="video.mp4")
