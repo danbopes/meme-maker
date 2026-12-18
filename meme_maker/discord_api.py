@@ -12,6 +12,7 @@ log = logging.getLogger(__name__)
 API = "https://discord.com/api/v10"
 NO_MENTIONS = {"parse": []}
 EPHEMERAL = 1 << 6
+LOADING = 1 << 7
 
 
 class DiscordError(Exception):
@@ -71,12 +72,11 @@ class DiscordApi:
     # The calls below authenticate with the interaction token in the URL, not the bot token.
 
     async def edit_original_response(self, app_id: int, token: str, payload: dict[str, Any],
-                                     upload: Upload | None = None) -> None:
+                                     upload: Upload | None = None) -> dict[str, Any]:
         path = f"/webhooks/{app_id}/{token}/messages/@original"
         if upload is None:
-            await self._request("PATCH", path, json_body=payload, auth=False)
-        else:
-            await self._request("PATCH", path, payload=payload, upload=upload, auth=False)
+            return await self._request("PATCH", path, json_body=payload, auth=False)
+        return await self._request("PATCH", path, payload=payload, upload=upload, auth=False)
 
     async def delete_original_response(self, app_id: int, token: str) -> None:
         await self._request("DELETE", f"/webhooks/{app_id}/{token}/messages/@original", auth=False)

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import Config
-from .discord_api import NO_MENTIONS, DiscordApi, Upload
+from .discord_api import LOADING, NO_MENTIONS, DiscordApi, Upload
 from .errors import UserFacingError
 from .media import fit_to_limit
 from .urlguard import resolves_to_public
@@ -82,12 +82,20 @@ class PostService:
         video = await fit_to_limit(video, request.size_limit, self._config.ffmpeg_threads, timeout=timeout)
 
         upload = Upload(path=video, filename="video.mp4")
-        await self._discord.edit_original_response(
+        message = await self._discord.edit_original_response(
             request.app_id, request.token,
             {"content": post_content(request), "allowed_mentions": NO_MENTIONS,
              "attachments": [{"id": 0, "filename": upload.filename}]},
             upload,
-        )
+        ) or {}
+        # Discord has answered this edit with a 2xx while the reply stayed on "thinking…"; what it sent
+        # back is the only record of whether the edit took.
+        flags = int(message.get("flags") or 0)
+        attachments = message.get("attachments") or []
+        log.log(logging.WARNING if flags & LOADING or not attachments else logging.INFO,
+                "edited message %s in channel %s: flags=%s attachments=%s edited_timestamp=%s",
+                message.get("id"), message.get("channel_id"), flags,
+                [(a.get("filename"), a.get("size")) for a in attachments], message.get("edited_timestamp"))
 
     async def _fail(self, request: PostRequest, message: str) -> None:
         # The public "thinking…" reply goes away and only the person who ran the command sees why.

@@ -10,11 +10,13 @@ from meme_maker.posting import PostRequest, PostService, post_content
 
 
 class FakeDiscord:
-    def __init__(self) -> None:
+    def __init__(self, edited: dict | None = None) -> None:
         self.calls: list[tuple] = []
+        self.edited = edited if edited is not None else {"id": "9", "flags": 0, "attachments": [{"filename": "video.mp4"}]}
 
     async def edit_original_response(self, app_id, token, payload, upload=None):
         self.calls.append(("edit", payload["content"], upload.path.name if upload else None))
+        return self.edited
 
     async def delete_original_response(self, app_id, token):
         self.calls.append(("delete",))
@@ -54,8 +56,8 @@ def offline(monkeypatch):
     monkeypatch.setattr(posting, "fit_to_limit", fit)
 
 
-async def run_job(tmp_path, ytdlp):
-    discord = FakeDiscord()
+async def run_job(tmp_path, ytdlp, discord=None):
+    discord = discord or FakeDiscord()
     service = PostService(Config(bot_token="t", public_key="k", work_dir=str(tmp_path)), discord, ytdlp)
     assert service.try_submit(REQUEST)
     await asyncio.gather(*service._tasks)
@@ -80,3 +82,12 @@ async def test_unexpected_errors_get_a_generic_message(tmp_path):
 
 def test_content_has_caption_and_unembedded_source():
     assert post_content(REQUEST) == "frog\n-# [source](<https://www.facebook.com/share/r/1Z4LttVnSj/>)"
+
+
+@pytest.mark.parametrize("edited", [
+    {"id": "9", "flags": 128, "attachments": [{"filename": "video.mp4"}]},
+    {"id": "9", "flags": 0, "attachments": []},
+])
+async def test_an_edit_that_left_the_reply_loading_or_empty_is_a_warning(tmp_path, caplog, edited):
+    await run_job(tmp_path, FakeYtDlp(), FakeDiscord(edited))
+    assert [r.levelname for r in caplog.records if r.getMessage().startswith("edited message 9")] == ["WARNING"]
